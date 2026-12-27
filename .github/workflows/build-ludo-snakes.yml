@@ -3,7 +3,7 @@ name: Build Ludo & Snakes APK
 on:
   push:
     paths:
-      - "ludo_snakes_project.tar.xz"
+      - "ludo-source.ready"
 
 permissions:
   contents: read
@@ -22,19 +22,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Assemble compressed Flutter source
+        run: |
+          cat ludo-source.part.00 ludo-source.part.01 ludo-source.part.02 ludo-source.part.03 ludo-source.part.04 ludo-source.part.05 | base64 --decode > ludo_snakes_project.tar.xz
+          mkdir -p "$RUNNER_TEMP/ludo-source"
+          tar -xJf ludo_snakes_project.tar.xz -C "$RUNNER_TEMP/ludo-source"
+          test -f "$RUNNER_TEMP/ludo-source/ludo_snakes/pubspec.yaml"
+          echo "PROJECT_DIR=$RUNNER_TEMP/ludo-source/ludo_snakes" >> "$GITHUB_ENV"
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
-      - name: Extract Flutter source
-        run: |
-          test -f ludo_snakes_project.tar.xz
-          mkdir -p "$RUNNER_TEMP/ludo-source"
-          tar -xJf ludo_snakes_project.tar.xz -C "$RUNNER_TEMP/ludo-source"
-          test -f "$RUNNER_TEMP/ludo-source/ludo_snakes/pubspec.yaml"
-          echo "PROJECT_DIR=$RUNNER_TEMP/ludo-source/ludo_snakes" >> "$GITHUB_ENV"
 
       - name: Generate Android project files
         working-directory: ${{ env.PROJECT_DIR }}
