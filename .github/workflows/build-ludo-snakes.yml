@@ -3,7 +3,7 @@ name: Build Ludo & Snakes APK
 on:
   push:
     paths:
-      - "ludo_snakes_project.zip"
+      - "ludo_snakes_project.tar.xz"
 
 permissions:
   contents: read
@@ -30,9 +30,9 @@ jobs:
 
       - name: Extract Flutter source
         run: |
-          test -f ludo_snakes_project.zip
+          test -f ludo_snakes_project.tar.xz
           mkdir -p "$RUNNER_TEMP/ludo-source"
-          unzip -q ludo_snakes_project.zip -d "$RUNNER_TEMP/ludo-source"
+          tar -xJf ludo_snakes_project.tar.xz -C "$RUNNER_TEMP/ludo-source"
           test -f "$RUNNER_TEMP/ludo-source/ludo_snakes/pubspec.yaml"
           echo "PROJECT_DIR=$RUNNER_TEMP/ludo-source/ludo_snakes" >> "$GITHUB_ENV"
 
