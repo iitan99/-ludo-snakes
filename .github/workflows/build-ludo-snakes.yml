@@ -1,0 +1,62 @@
+name: Build Ludo & Snakes APK
+
+on:
+  push:
+    paths:
+      - "ludo_snakes_project.zip"
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Extract Flutter source
+        run: |
+          test -f ludo_snakes_project.zip
+          mkdir -p "$RUNNER_TEMP/ludo-source"
+          unzip -q ludo_snakes_project.zip -d "$RUNNER_TEMP/ludo-source"
+          test -f "$RUNNER_TEMP/ludo-source/ludo_snakes/pubspec.yaml"
+          echo "PROJECT_DIR=$RUNNER_TEMP/ludo-source/ludo_snakes" >> "$GITHUB_ENV"
+
+      - name: Generate Android project files
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: bash scripts/bootstrap_android.sh
+
+      - name: Resolve dependencies
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: flutter pub get
+
+      - name: Run static analysis
+        working-directory: ${{ env.PROJECT_DIR }}
+        continue-on-error: true
+        run: flutter analyze
+
+      - name: Build release APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: flutter build apk --release
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ludo-snakes-release-apk
+          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
